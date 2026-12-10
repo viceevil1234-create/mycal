@@ -97,3 +97,31 @@ html { touch-action: pan-x pan-y; }
 .card { gap: clamp(10px, 4vw, 22px); padding: 14px clamp(10px, 4vw, 22px); }
 .info b { font-size: clamp(17px, 5.5vw, 22px); }
 @media (max-width: 360px) { .panel { padding-left: 4px; padding-right: 4px; } .cal-icon { width: 40px; height: 40px; font-size: 18px; } h2 { margin-left: 18px; margin-right: 18px; } }
+
+/* ---- 일지 형식 목록 ---- */
+.list { padding: 0; gap: 0; border-radius: 16px; overflow: hidden; }
+.list.agenda { margin: 0; border: 0; border-radius: 0; min-height: 75vh; overflow: visible; }
+main { padding-top: 10px; }
+.row-day { display: flex; align-items: flex-start; border-bottom: 1px solid var(--line); background: #fff; }
+.row-day.today { background: var(--soft); }
+.date-col { flex: none; width: 66px; margin: 8px 0 8px 8px; padding: 4px 0 6px; display: flex; flex-direction: column; align-items: center; background: var(--bg); border-radius: 6px; line-height: 1.15; }
+.row-day.today .date-col { background: var(--blue); }
+.row-day.today .date-col strong, .row-day.today .date-col small { color: #fff; }
+.date-col strong { font-size: 34px; }
+.date-col small { font-size: 15px; color: var(--sub); }
+.date-col small:first-child { align-self: flex-start; padding-left: 5px; }
+.date-col.sun strong, .date-col.sun small { color: #dc2626; }
+.items { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.item { width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 14px 8px 14px 12px; }
+.item + .item { border-top: 1px dashed var(--line); }
+.item b { display: block; font-size: 22px; font-weight: 600; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.item span { display: block; margin-top: 4px; color: var(--sub); font-size: 17px; }
+.dday { flex: none; margin: 6px 6px 0 0; padding: 2px 6px; background: var(--bg); color: var(--sub); border-radius: 4px; font-size: 13px; }
+.diary-bar { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border-bottom: 1px solid var(--line); padding: 6px 4px; }
+.diary-bar div { display: flex; align-items: center; }
+.diary-bar .month-title { background: none; margin: 0; font-size: 22px; padding: 4px 2px; }
+.diary-bar .arrow { background: none; padding: 0 12px; color: var(--sub); }
+.find { display: block; width: calc(100% - 16px); margin: 8px; text-align: left; color: var(--sub); font-size: 18px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+#detailWhen { color: var(--sub); font-size: 18px; }
+#detailTitle { font-size: 32px; font-weight: 800; line-height: 1.45; margin: 20px 0; word-break: keep-all; overflow-wrap: anywhere; }
+#detailDesc { font-size: 22px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; }
