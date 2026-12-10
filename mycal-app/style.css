@@ -125,3 +125,15 @@ main { padding-top: 10px; }
 #detailWhen { color: var(--sub); font-size: 18px; }
 #detailTitle { font-size: 32px; font-weight: 800; line-height: 1.45; margin: 20px 0; word-break: keep-all; overflow-wrap: anywhere; }
 #detailDesc { font-size: 22px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; }
+
+/* ---- 색 통일: 파랑 한 계열 ---- */
+button { border-color: var(--line); }
+.icon-btn, .arrow, .diary-bar .arrow, .dlg-head button { color: var(--blue); }
+.date-col { background: var(--soft); }
+.date-col strong, .date-col small, .date-col.sun strong, .date-col.sun small { color: var(--blue); }
+.dow:first-child { color: inherit; }
+.dday { background: var(--soft); color: var(--blue); }
+
+/* ---- 시작 사진 ---- */
+#splash { position: fixed; inset: 0; z-index: 100; background: #fff; }
+#splash img { width: 100%; height: 100%; object-fit: cover; }
