@@ -16,7 +16,7 @@ const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const now = new Date();
 const state = {
   tab: 'calendar', year: now.getFullYear(), month: now.getMonth(),
-  selected: null, showPast: false, calendars: [], events: [], loading: false, seq: 0,
+  selected: null, calendars: [], events: [], loading: false, seq: 0,
 };
 
 function el(tag, props = {}, ...children) {
@@ -115,7 +115,6 @@ const google_ = {
     return list.filter((c) => !c.id.includes('#holiday@')).map((c) => ({
       id: c.id, name: c.summaryOverride || c.summary, primary: Boolean(c.primary),
       selected: Boolean(c.selected), writable: ['owner', 'writer'].includes(c.accessRole),
-      reminds: Boolean(c.defaultReminders && c.defaultReminders.length),
     }));
   },
   list: (calId, { min, max, q }) => pages(`calendars/${enc(calId)}/events`, {
@@ -156,10 +155,8 @@ function normalize(raw, cal) {
   const allDay = Boolean(raw.start.date);
   const start = allDay ? parseDay(raw.start.date) : new Date(raw.start.dateTime);
   const end = allDay ? parseDay(raw.end.date) : new Date(raw.end.dateTime);
-  const r = raw.reminders || {};
   return {
     raw, cal, id: raw.id, title: raw.summary || '(제목 없음)', start, end, allDay,
-    bell: r.useDefault ? cal.reminds : Boolean(r.overrides && r.overrides.length),
   };
 }
 
@@ -202,7 +199,7 @@ async function boot() {
 
 function goto(year, month) {
   const d = new Date(year, month, 1);
-  Object.assign(state, { year: d.getFullYear(), month: d.getMonth(), selected: null, showPast: false, events: [] });
+  Object.assign(state, { year: d.getFullYear(), month: d.getMonth(), selected: null, events: [] });
   if (connected()) loadMonth(); else render();
 }
 
@@ -212,52 +209,55 @@ const lastDay = (e) => startOfDay(new Date(Math.max(+e.start, e.end - 1)));
 const covers = (e, day) =>startOfDay(e.start) <= day && lastDay(e) >= day;
 const isCurrentMonth = () => state.year === new Date().getFullYear() && state.month === new Date().getMonth();
 
-function countdown(e) {
-  const t = Date.now();
-  const diff = e.start - t;
-  if (diff <= 0) {
-    if (e.end > t) return '진행 중';
-    const days = Math.round((startOfDay(new Date()) - lastDay(e)) / 86400000);
-    return days ? `${days.toLocaleString()}일 지남` : '오늘 지남';
-  }
-  const min = Math.floor(diff / 60000);
-  return `${Math.floor(min / 1440)}일 ${pad(Math.floor(min / 60) % 24)}시 ${pad(min % 60)}분`;
+const timeLabel = (e) => (e.allDay ? '' : hm(e.start));
+
+function item(e) {
+  return el('button', { className: 'item', onclick: () => openDetail(e) },
+    el('b', { textContent: e.title }),
+    timeLabel(e) && el('span', { textContent: timeLabel(e) }));
 }
 
-const dateLine = (e) => `${e.start.getMonth() + 1}월 ${e.start.getDate()}일 ${e.allDay ? '하루 종일' : hm(e.start)}`;
-const bell = (e) => e.bell && el('span', { className: 'bell', textContent: '🔔', title: '알림 있음' });
-
-function card(e, { compact = false, withYear = false } = {}) {
-  const info = el('span', { className: 'info' }, el('b', { textContent: e.title }));
-  if (compact) {
-    info.append(el('span', { className: 'sub' }, e.allDay ? '하루 종일' : hm(e.start), bell(e)));
-  } else {
-    const left = el('span', { textContent: countdown(e) });
-    left.dataset.event = e.cal.id + '|' + e.id;
-    info.append(el('span', { className: 'sub' }, left, bell(e)),
-      el('span', { className: 'date', textContent: (withYear ? `${e.start.getFullYear()}년 ` : '') + dateLine(e) }));
+// 같은 날짜는 왼쪽에 한 번만 표시합니다.
+function dayRows(events, { withYear = false, noDate = false } = {}) {
+  const days = new Map();
+  const monthStart = new Date(state.year, state.month, 1);
+  for (const e of events) {
+    const day = !withYear && e.start < monthStart ? monthStart : startOfDay(e.start);
+    const key = ymd(day);
+    if (!days.has(key)) days.set(key, { day, list: [] });
+    days.get(key).list.push(e);
   }
-  return el('button', { className: 'card', onclick: () => openEditor(e) },
-    el('span', { className: 'cal-icon', textContent: e.start.getDate() }), info);
+  return [...days.values()].map(({ day, list }) => el('div', { className: 'row-day' + (ymd(day) === ymd(new Date()) ? ' today' : '') },
+    !noDate && el('div', { className: 'date-col' + (day.getDay() === 0 ? ' sun' : '') },
+      el('small', { textContent: withYear ? `${day.getFullYear()}.${day.getMonth() + 1}` : `${day.getMonth() + 1}월` }),
+      el('strong', { textContent: day.getDate() }),
+      el('small', { textContent: WEEK[day.getDay()] })),
+    el('div', { className: 'items' }, ...list.map(item)),
+    el('span', { className: 'dday', textContent: dday(day) })));
 }
 
+function dday(day) {
+  const n = Math.round((day - startOfDay(new Date())) / 86400000);
+  if (n === 0) return 'D-DAY';
+  return n > 0 ? `D-${n.toLocaleString()}` : `D+${(-n).toLocaleString()}`;
+}
+
+// 일정 탭 위쪽: 월과 연도를 따로 넘깁니다.
+function diaryBar() {
+  const step = (label, text, y, m) => el('button', { className: 'arrow', textContent: text, ariaLabel: label, onclick: () => goto(y, m) });
+  return el('div', { className: 'diary-bar' },
+    el('div', {}, step('이전 달', '‹', state.year, state.month - 1),
+      el('button', { className: 'month-title', textContent: `${state.month + 1}월`, onclick: openPicker }),
+      step('다음 달', '›', state.year, state.month + 1)),
+    el('div', {}, step('이전 해', '‹', state.year - 1, state.month),
+      el('button', { className: 'month-title', textContent: state.year, onclick: openPicker }),
+      step('다음 해', '›', state.year + 1, state.month)));
+}
 function monthBar(arrows) {
   return el('div', { className: 'month-bar' },
     el('button', { className: 'month-title', textContent: monthLabel() + ' ▾', onclick: openPicker }),
     arrows && el('button', { className: 'arrow', textContent: '‹', ariaLabel: '이전 달', onclick: () => goto(state.year, state.month - 1) }),
     arrows && el('button', { className: 'arrow', textContent: '›', ariaLabel: '다음 달', onclick: () => goto(state.year, state.month + 1) }));
-}
-
-function visibleEvents() {
-  if (state.selected) return state.events.filter((e) => covers(e, state.selected));
-  if (isCurrentMonth() && !state.showPast) return state.events.filter((e) => lastDay(e) >= startOfDay(new Date()));
-  return state.events;
-}
-
-function pastToggle() {
-  if (state.selected || !isCurrentMonth()) return null;
-  if (!state.events.some((e) => lastDay(e) < startOfDay(new Date()))) return null;
-  return el('button', { className: 'more', textContent: state.showPast ? '지난 일정 숨기기' : '지난 일정 보기', onclick: () => { state.showPast = !state.showPast; render(); } });
 }
 
 const emptyText = () => el('div', { className: 'empty', textContent: state.loading ? '불러오는 중…' : '일정이 없습니다.' });
@@ -289,29 +289,18 @@ function calendarView() {
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) goto(state.year, state.month + (dx < 0 ? 1 : -1));
   }, { passive: true });
 
-  const events = visibleEvents();
-  const title = state.selected ? `${state.month + 1}월 ${state.selected.getDate()}일 (${WEEK[state.selected.getDay()]})` : monthLabel();
-  return [panel, el('h2', { textContent: title }), pastToggle(),
-    el('section', { className: 'list' }, ...(events.length ? events.map((e) => card(e)) : [emptyText()]))];
+  const day = state.selected;
+  const events = day ? state.events.filter((e) => covers(e, day)) : state.events;
+  return [panel,
+    day && el('h2', { textContent: `${state.month + 1}월 ${day.getDate()}일 (${WEEK[day.getDay()]})` }),
+    el('section', { className: 'list' }, ...(events.length ? dayRows(events, { noDate: Boolean(day) }) : [emptyText()]))];
 }
-
 function agendaView() {
   state.selected = null;
-  const events = visibleEvents();
-  const days = new Map();
-  for (const e of events) {
-    const monthStart = new Date(state.year, state.month, 1);
-    const day = e.start < monthStart ? monthStart : startOfDay(e.start);
-    const key = ymd(day);
-    if (!days.has(key)) days.set(key, { day, list: [] });
-    days.get(key).list.push(e);
-  }
-  const rows = [...days.values()].map(({ day, list }) => el('div', { className: 'agenda-row' },
-    el('div', { className: 'agenda-day' }, WEEK[day.getDay()], el('strong', { textContent: day.getDate() })),
-    el('div', { className: 'agenda-cards' }, ...list.map((e) => card(e, { compact: true })))));
-  return [el('section', { className: 'agenda' }, monthBar(true), pastToggle(), ...(rows.length ? rows : [emptyText()]))];
+  return [el('section', { className: 'list agenda' }, diaryBar(),
+    el('button', { className: 'find', textContent: '전체 기록에서 검색', onclick: () => $('#searchBtn').click() }),
+    ...(state.events.length ? dayRows(state.events) : [emptyText()]))];
 }
-
 function connectView() {
   const panel = el('section', { className: 'panel connect' });
   if (!window.CONFIG.clientId) {
@@ -336,71 +325,69 @@ function render() {
 const form = $('#form');
 let editing = null;
 
-function syncAllDay() {
-  const allDay = form.elements.allDay.checked;
-  form.querySelectorAll('.time').forEach((l) => { l.hidden = allDay; });
-  form.elements.st.required = form.elements.et.required = !allDay;
-}
-
 function openEditor(e) {
   editing = e || null;
-  const writable = state.calendars.filter((c) => c.writable);
-  const canEdit = e ? e.cal.writable : writable.length > 0;
+  const target = e ? e.cal : state.calendars.find((c) => c.primary && c.writable) || state.calendars.find((c) => c.writable);
+  const canEdit = Boolean(target && target.writable);
   if (!e && !canEdit) { toast('저장할 수 있는 캘린더가 없습니다.'); return; }
   const f = form.elements;
   const base = state.selected || (isCurrentMonth() ? new Date() : new Date(state.year, state.month, 1));
-  const start = e ? e.start : new Date(base.getFullYear(), base.getMonth(), base.getDate(), 8);
-  const end = e ? e.end : new Date(+start + 3600000);
   f.title.value = e ? e.raw.summary || '' : '';
-  f.allDay.checked = e ? e.allDay : false;
-  f.sd.value = ymd(start);
-  f.st.value = e && e.allDay ? '08:00' : hm(start);
-  f.ed.value = ymd(e && e.allDay ? addDays(end, -1) : end);
-  f.et.value = e && e.allDay ? '09:00' : hm(end);
-  f.bell.checked = e ? e.bell : true;
+  f.sd.value = ymd(e ? e.start : base);
+  f.st.value = e ? timeLabel(e) : '';
   f.desc.value = (e && e.raw.description) || '';
-  f.cal.replaceChildren(...writable.map((c) => el('option', { value: c.id, textContent: c.name, selected: c.primary })));
-  $('#calPickWrap').hidden = Boolean(e);
+  form.dataset.cal = target.id;
   $('#formTitle').textContent = e ? '일정 수정' : '새 일정';
-  $('#formNote').textContent = e
-    ? [e.cal.name, e.raw.recurringEventId && '반복 일정은 이 날짜 것만 바뀝니다.', !canEdit && '읽기 전용 캘린더입니다.'].filter(Boolean).join(' · ')
-    : '';
+  $('#formNote').textContent = e && e.raw.recurringEventId ? '반복 일정은 이 날짜 것만 바뀝니다.' : '';
   $('#saveBtn').hidden = !canEdit;
   $('#deleteBtn').hidden = !e || !canEdit;
-  syncAllDay();
   $('#editor').showModal();
 }
 
+// 시간을 비우면 하루 종일 일정이 됩니다. 원래 일정의 길이는 그대로 유지합니다.
 function formBody() {
   const f = form.elements;
-  const allDay = f.allDay.checked;
-  let start, end;
-  if (allDay) {
-    if (f.ed.value < f.sd.value) throw new Error('끝 날짜가 시작보다 빠릅니다.');
-    start = { date: f.sd.value, dateTime: null, timeZone: null };
-    end = { date: ymd(addDays(parseDay(f.ed.value), 1)), dateTime: null, timeZone: null };
+  const date = f.sd.value;
+  const time = f.st.value;
+  const body = { summary: f.title.value.trim(), description: f.desc.value };
+  if (editing && date === ymd(editing.start) && time === timeLabel(editing)) return body;
+  if (!time) {
+    const days = editing && editing.allDay ? Math.round((editing.end - editing.start) / 86400000) : 1;
+    body.start = { date, dateTime: null, timeZone: null };
+    body.end = { date: ymd(addDays(parseDay(date), days)), dateTime: null, timeZone: null };
   } else {
-    const s = new Date(`${f.sd.value}T${f.st.value}`);
-    const e = new Date(`${f.ed.value}T${f.et.value}`);
-    if (e < s) throw new Error('끝 시간이 시작보다 빠릅니다.');
-    start = { dateTime: s.toISOString(), date: null, timeZone: TZ };
-    end = { dateTime: e.toISOString(), date: null, timeZone: TZ };
-  }
-  const body = { summary: f.title.value.trim(), description: f.desc.value, start, end };
-  // 알림 설정을 바꾸지 않았다면 구글에 저장된 알림을 그대로 둡니다.
-  if (!editing || f.bell.checked !== editing.bell) {
-    body.reminders = f.bell.checked
-      ? { useDefault: false, overrides: [{ method: 'popup', minutes: allDay ? 960 : 10 }] }
-      : { useDefault: false, overrides: [] };
+    const start = new Date(`${date}T${time}`);
+    const end = new Date(+start + (editing && !editing.allDay ? editing.end - editing.start : 3600000));
+    body.start = { dateTime: start.toISOString(), date: null, timeZone: TZ };
+    body.end = { dateTime: end.toISOString(), date: null, timeZone: TZ };
   }
   return body;
 }
+let viewing = null;
 
+function openDetail(e) {
+  viewing = e;
+  $('#detailWhen').textContent = [`${e.start.getFullYear()}년 ${e.start.getMonth() + 1}월 ${e.start.getDate()}일 (${WEEK[e.start.getDay()]})`, timeLabel(e)].filter(Boolean).join(' ');
+  $('#detailTitle').textContent = e.title;
+  $('#detailDesc').textContent = e.raw.description || '';
+  $('#editBtn').hidden = $('#removeBtn').hidden = !e.cal.writable;
+  $('#detail').showModal();
+}
+$('#editBtn').onclick = () => { $('#detail').close(); openEditor(viewing); };
+$('#removeBtn').onclick = () => remove(viewing);
+
+function remove(e) {
+  const repeat = e.raw.recurringEventId ? '\n(반복 일정은 이 날짜 것만 삭제됩니다.)' : '';
+  if (confirm(`'${e.title}' 일정을 삭제할까요?\n구글 캘린더에서도 삭제됩니다.${repeat}`)) {
+    commit(() => store.remove(e.cal.id, e.id), '삭제했습니다.');
+  }
+}
 async function commit(action, done) {
   $('#saveBtn').disabled = $('#deleteBtn').disabled = true;
   try {
     await action();
     $('#editor').close();
+    $('#detail').close();
     $('#search').close();
     toast(done);
     await loadMonth();
@@ -414,18 +401,11 @@ async function commit(action, done) {
 
 form.addEventListener('submit', (ev) => {
   ev.preventDefault();
-  let body;
-  try { body = formBody(); } catch (err) { $('#formNote').textContent = err.message; return; }
-  commit(() => (editing ? store.patch(editing.cal.id, editing.id, body) : store.insert(form.elements.cal.value, body)),
+  const body = formBody();
+  commit(() => (editing ? store.patch(editing.cal.id, editing.id, body) : store.insert(form.dataset.cal, body)),
     '구글 캘린더에 저장했습니다.');
 });
-$('#deleteBtn').onclick = () => {
-  if (confirm(`'${editing.title}' 일정을 삭제할까요?\n구글 캘린더에서도 삭제됩니다.`)) {
-    commit(() => store.remove(editing.cal.id, editing.id), '삭제했습니다.');
-  }
-};
-form.elements.allDay.onchange = syncAllDay;
-form.elements.sd.onchange = () => { if (form.elements.ed.value < form.elements.sd.value) form.elements.ed.value = form.elements.sd.value; };
+$('#deleteBtn').onclick = () => remove(editing);
 
 /* ---------- 년/월 선택, 검색, 메뉴 ---------- */
 function drawMonths() {
@@ -464,7 +444,7 @@ $('#searchForm').addEventListener('submit', async (ev) => {
     // 끝없이 반복되는 일정 때문에 미래는 5년까지만 봅니다. 과거는 제한이 없습니다.
     const found = (await fetchEvents({ q, max: new Date(new Date().getFullYear() + 5, 0, 1) })).reverse();
     box.replaceChildren(...(found.length
-      ? [el('div', { className: 'note', textContent: `${found.length.toLocaleString()}건 (최신순)` }), ...found.slice(0, 500).map((e) => card(e, { withYear: true }))]
+      ? [el('div', { className: 'note', textContent: `${found.length.toLocaleString()}건 (최신순)` }), ...dayRows(found.slice(0, 500), { withYear: true })]
       : [el('div', { className: 'empty', textContent: '찾는 일정이 없습니다.' })]));
   } catch (err) {
     box.replaceChildren();
@@ -507,12 +487,6 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.calendars.length && connected()) loadMonth();
   else if (document.visibilityState === 'visible') render();
 });
-setInterval(() => {
-  document.querySelectorAll('[data-event]').forEach((node) => {
-    const e = state.events.find((x) => x.cal.id + '|' + x.id === node.dataset.event);
-    if (e) node.textContent = countdown(e);
-  });
-}, 30000);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 render();
