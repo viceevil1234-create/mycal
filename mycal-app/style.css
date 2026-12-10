@@ -89,3 +89,11 @@ main { padding-top: 12px; }
 .primary, #months button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
 input[type=checkbox] { accent-color: var(--blue); }
 html { touch-action: pan-x pan-y; }
+.grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.day { min-width: 0; font-size: clamp(16px, 6vw, 24px); }
+.day span { width: min(50px, 100%); height: auto; aspect-ratio: 1; }
+.month-title { white-space: nowrap; font-size: clamp(18px, 5.8vw, 23px); }
+.arrow { padding: 0 clamp(6px, 3vw, 16px); }
+.card { gap: clamp(10px, 4vw, 22px); padding: 14px clamp(10px, 4vw, 22px); }
+.info b { font-size: clamp(17px, 5.5vw, 22px); }
+@media (max-width: 360px) { .panel { padding-left: 4px; padding-right: 4px; } .cal-icon { width: 40px; height: 40px; font-size: 18px; } h2 { margin-left: 18px; margin-right: 18px; } }
