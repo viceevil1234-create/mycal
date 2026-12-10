@@ -9,7 +9,7 @@
 <title>내 달력</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
@@ -45,22 +45,23 @@
   <form id="form">
     <div class="dlg-head"><b id="formTitle">새 일정</b><button type="button" data-close>취소</button></div>
     <label>제목<input name="title" required maxlength="500"></label>
-    <label class="check"><input type="checkbox" name="allDay">하루 종일</label>
     <div class="row">
-      <label>시작 날짜<input type="date" name="sd" required></label>
-      <label class="time">시간<input type="time" name="st"></label>
+      <label>날짜<input type="date" name="sd" required></label>
+      <label>시간<input type="time" name="st"></label>
     </div>
-    <div class="row">
-      <label>끝 날짜<input type="date" name="ed" required></label>
-      <label class="time">시간<input type="time" name="et"></label>
-    </div>
-    <label class="check"><input type="checkbox" name="bell">알림 받기</label>
-    <label id="calPickWrap">저장할 캘린더<select name="cal"></select></label>
-    <label>내용<textarea name="desc" rows="4"></textarea></label>
+    <label>메모<textarea name="desc" rows="4"></textarea></label>
     <p id="formNote" class="note"></p>
     <button class="wide primary" id="saveBtn">저장</button>
     <button type="button" class="wide danger" id="deleteBtn">삭제</button>
   </form>
+</dialog>
+
+<dialog id="detail">
+  <div class="dlg-head"><span id="detailWhen"></span><button data-close>닫기</button></div>
+  <p id="detailTitle"></p>
+  <p id="detailDesc"></p>
+  <button class="wide primary" id="editBtn">수정</button>
+  <button class="wide danger" id="removeBtn">삭제</button>
 </dialog>
 
 <dialog id="search">
@@ -70,6 +71,6 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
