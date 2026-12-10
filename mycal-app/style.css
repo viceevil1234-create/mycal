@@ -88,3 +88,4 @@ main { padding-top: 12px; }
 #fab { background: var(--blue); border: 0; color: #fff; border-radius: 50%; box-shadow: 0 6px 16px #2563eb55; }
 .primary, #months button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
 input[type=checkbox] { accent-color: var(--blue); }
+html { touch-action: pan-x pan-y; }
