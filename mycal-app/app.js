@@ -488,7 +488,46 @@ document.addEventListener('visibilitychange', () => {
   else if (document.visibilityState === 'visible') render();
 });
 
+/* ---------- 시작 사진 (이 폰에만 저장) ---------- */
+const splash = $('#splash');
+const hideSplash = () => { splash.hidden = true; };
+splash.onclick = hideSplash;
+
+function showSplash() {
+  const photo = localStorage.getItem('splashPhoto');
+  if (!photo) return;
+  $('#splashImg').src = photo;
+  splash.hidden = false;
+}
+
+$('#photoBtn').onclick = () => $('#photoInput').click();
+$('#photoInput').onchange = async (ev) => {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  try {
+    const image = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+    const canvas = el('canvas', { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    localStorage.setItem('splashPhoto', canvas.toDataURL('image/jpeg', 0.85));
+    $('#menu').close();
+    toast('저장했습니다. 앱을 다시 열면 보입니다.');
+  } catch {
+    $('#menu').close();
+    toast('이 사진은 저장할 수 없습니다.');
+  }
+};
+$('#photoRemoveBtn').onclick = () => {
+  localStorage.removeItem('splashPhoto');
+  $('#menu').close();
+  toast('시작 사진을 지웠습니다.');
+};
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+showSplash();
 render();
 initAuth();
-boot();
+// 일정을 불러오는 동안 사진을 보여줍니다. (최소 1.5초, 길어도 8초)
+Promise.all([boot(), new Promise((done) => setTimeout(done, 1500))]).finally(hideSplash);
+setTimeout(hideSplash, 8000);
