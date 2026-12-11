@@ -78,6 +78,13 @@ function dropToken() {
   localStorage.removeItem('token');
 }
 
+// 연결 시간(약 1시간)이 끝났으면, 화면을 처음 터치할 때 자동으로 다시 연결합니다.
+const returning = () => !connected() && Boolean(localStorage.getItem('hint'));
+document.addEventListener('click', (ev) => {
+  if (!returning() || !tokenClient || ev.target.closest('dialog, #menuBtn, .connect button')) return;
+  login();
+}, true);
+
 /* ---------- 구글 캘린더 API ---------- */
 async function api(path, { method = 'GET', query, body } = {}) {
   if (!connected()) { dropToken(); throw new Error('AUTH'); }
@@ -212,7 +219,7 @@ const isCurrentMonth = () => state.year === new Date().getFullYear() && state.mo
 const timeLabel = (e) => (e.allDay ? '' : hm(e.start));
 
 function item(e) {
-  return el('button', { className: 'item', onclick: () => openDetail(e) },
+  return el('button', { className: 'item', onclick: () => openEditor(e) },
     el('b', { textContent: e.title }),
     timeLabel(e) && el('span', { textContent: timeLabel(e) }));
 }
@@ -307,7 +314,7 @@ function connectView() {
     panel.append(el('p', { textContent: '아직 구글 연결 설정(config.js)이 비어 있습니다.' }),
       el('a', { href: '?demo', textContent: '샘플 화면 보기' }));
   } else {
-    panel.append(el('p', { textContent: '구글 캘린더의 모든 일정을 보려면 연결해 주세요.' }),
+    panel.append(el('p', { textContent: returning() ? '화면을 한 번 터치하면 다시 연결됩니다.' : '구글 캘린더의 모든 일정을 보려면 연결해 주세요.' }),
       el('button', { className: 'wide primary', textContent: '구글 캘린더 연결', onclick: login }));
   }
   return [panel];
@@ -338,7 +345,7 @@ function openEditor(e) {
   f.desc.value = (e && e.raw.description) || '';
   form.dataset.cal = target.id;
   $('#formTitle').textContent = e ? '일정 수정' : '새 일정';
-  $('#formNote').textContent = e && e.raw.recurringEventId ? '반복 일정은 이 날짜 것만 바뀝니다.' : '';
+  $('#formNote').textContent = !canEdit ? '읽기만 되는 캘린더입니다.' : e && e.raw.recurringEventId ? '반복 일정은 이 날짜 것만 바뀝니다.' : '';
   $('#saveBtn').hidden = !canEdit;
   $('#deleteBtn').hidden = !e || !canEdit;
   $('#editor').showModal();
@@ -349,7 +356,7 @@ function formBody() {
   const f = form.elements;
   const date = f.sd.value;
   const time = f.st.value;
-  const body = { summary: f.title.value.trim(), description: f.desc.value };
+  const body = { summary: f.title.value.replace(/\s*\n\s*/g, ' ').trim(), description: f.desc.value };
   if (editing && date === ymd(editing.start) && time === timeLabel(editing)) return body;
   if (!time) {
     const days = editing && editing.allDay ? Math.round((editing.end - editing.start) / 86400000) : 1;
@@ -363,19 +370,6 @@ function formBody() {
   }
   return body;
 }
-let viewing = null;
-
-function openDetail(e) {
-  viewing = e;
-  $('#detailWhen').textContent = [`${e.start.getFullYear()}년 ${e.start.getMonth() + 1}월 ${e.start.getDate()}일 (${WEEK[e.start.getDay()]})`, timeLabel(e)].filter(Boolean).join(' ');
-  $('#detailTitle').textContent = e.title;
-  $('#detailDesc').textContent = e.raw.description || '';
-  $('#editBtn').hidden = $('#removeBtn').hidden = !e.cal.writable;
-  $('#detail').showModal();
-}
-$('#editBtn').onclick = () => { $('#detail').close(); openEditor(viewing); };
-$('#removeBtn').onclick = () => remove(viewing);
-
 function remove(e) {
   const repeat = e.raw.recurringEventId ? '\n(반복 일정은 이 날짜 것만 삭제됩니다.)' : '';
   if (confirm(`'${e.title}' 일정을 삭제할까요?\n구글 캘린더에서도 삭제됩니다.${repeat}`)) {
@@ -387,7 +381,6 @@ async function commit(action, done) {
   try {
     await action();
     $('#editor').close();
-    $('#detail').close();
     $('#search').close();
     toast(done);
     await loadMonth();
@@ -406,6 +399,8 @@ form.addEventListener('submit', (ev) => {
     '구글 캘린더에 저장했습니다.');
 });
 $('#deleteBtn').onclick = () => remove(editing);
+// 제목은 길면 줄을 바꿔 보여주되, 엔터 키로 줄이 생기지는 않게 합니다.
+form.elements.title.onkeydown = (ev) => { if (ev.key === 'Enter') ev.preventDefault(); };
 
 /* ---------- 년/월 선택, 검색, 메뉴 ---------- */
 function drawMonths() {
