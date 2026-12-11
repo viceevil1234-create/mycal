@@ -253,12 +253,12 @@ function dday(day) {
 function diaryBar() {
   const step = (label, text, y, m) => el('button', { className: 'arrow', textContent: text, ariaLabel: label, onclick: () => goto(y, m) });
   return el('div', { className: 'diary-bar' },
-    el('div', {}, step('이전 달', '‹', state.year, state.month - 1),
-      el('button', { className: 'month-title', textContent: `${state.month + 1}월`, onclick: openPicker }),
-      step('다음 달', '›', state.year, state.month + 1)),
     el('div', {}, step('이전 해', '‹', state.year - 1, state.month),
       el('button', { className: 'month-title', textContent: state.year, onclick: openPicker }),
-      step('다음 해', '›', state.year + 1, state.month)));
+      step('다음 해', '›', state.year + 1, state.month)),
+    el('div', {}, step('이전 달', '‹', state.year, state.month - 1),
+      el('button', { className: 'month-title', textContent: `${state.month + 1}월`, onclick: openPicker }),
+      step('다음 달', '›', state.year, state.month + 1)));
 }
 function monthBar(arrows) {
   return el('div', { className: 'month-bar' },
@@ -518,6 +518,11 @@ $('#photoRemoveBtn').onclick = () => {
   $('#menu').close();
   toast('시작 사진을 지웠습니다.');
 };
+
+// 일정 탭의 연도·월 줄이 윗메뉴 바로 아래에 붙어 있도록 윗메뉴 높이를 알려 줍니다.
+const setHeadHeight = () => document.documentElement.style.setProperty('--head', `${document.querySelector('header').offsetHeight}px`);
+setHeadHeight();
+window.addEventListener('resize', setHeadHeight);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 showSplash();
