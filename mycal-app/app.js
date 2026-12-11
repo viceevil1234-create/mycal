@@ -220,8 +220,7 @@ const timeLabel = (e) => (e.allDay ? '' : hm(e.start));
 
 function item(e) {
   return el('button', { className: 'item', onclick: () => openEditor(e) },
-    el('b', { textContent: e.title }),
-    timeLabel(e) && el('span', { textContent: timeLabel(e) }));
+    el('b', { textContent: e.title }));
 }
 
 // 같은 날짜는 왼쪽에 한 번만 표시합니다.
