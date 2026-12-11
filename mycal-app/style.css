@@ -122,9 +122,8 @@ main { padding-top: 10px; }
 .diary-bar .month-title { background: none; margin: 0; font-size: 22px; padding: 4px 2px; }
 .diary-bar .arrow { background: none; padding: 0 12px; color: var(--sub); }
 .find { display: block; width: calc(100% - 16px); margin: 8px; text-align: left; color: var(--sub); font-size: 18px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
-#detailWhen { color: var(--sub); font-size: 18px; }
-#detailTitle { font-size: 32px; font-weight: 800; line-height: 1.45; margin: 20px 0; word-break: keep-all; overflow-wrap: anywhere; }
-#detailDesc { font-size: 22px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; }
+/* 수정 화면의 제목은 목록과 같은 크기 */
+#form textarea[name=title] { font-size: 22px; font-weight: 600; line-height: 1.4; resize: none; field-sizing: content; min-height: calc(2.8em + 22px); word-break: keep-all; }
 
 /* ---- 색 통일: 파랑 한 계열 ---- */
 button { border-color: var(--line); }
@@ -137,3 +136,6 @@ button { border-color: var(--line); }
 /* ---- 시작 사진 ---- */
 #splash { position: fixed; inset: 0; z-index: 100; background: #fff; }
 #splash img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 날짜 칸이 잘리지 않게 조금 넓게 */
+#form .row label:first-child { flex: 1.3; }
