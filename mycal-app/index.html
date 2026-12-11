@@ -9,7 +9,7 @@
 <title>내 달력</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header>
@@ -50,7 +50,7 @@
 <dialog id="editor">
   <form id="form">
     <div class="dlg-head"><b id="formTitle">새 일정</b><button type="button" data-close>취소</button></div>
-    <label>제목<input name="title" required maxlength="500"></label>
+    <label>제목<textarea name="title" rows="2" required maxlength="500"></textarea></label>
     <div class="row">
       <label>날짜<input type="date" name="sd" required></label>
       <label>시간<input type="time" name="st"></label>
@@ -62,14 +62,6 @@
   </form>
 </dialog>
 
-<dialog id="detail">
-  <div class="dlg-head"><span id="detailWhen"></span><button data-close>닫기</button></div>
-  <p id="detailTitle"></p>
-  <p id="detailDesc"></p>
-  <button class="wide primary" id="editBtn">수정</button>
-  <button class="wide danger" id="removeBtn">삭제</button>
-</dialog>
-
 <dialog id="search">
   <div class="dlg-head"><b>전체 기간 검색</b><button data-close>닫기</button></div>
   <form id="searchForm"><input type="search" name="q" placeholder="이름, 장소, 내용" required><button>찾기</button></form>
@@ -77,6 +69,6 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
