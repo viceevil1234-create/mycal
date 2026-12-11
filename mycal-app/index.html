@@ -9,7 +9,7 @@
 <title>내 달력</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <header>
@@ -49,8 +49,7 @@
 
 <dialog id="editor">
   <form id="form">
-    <button class="wide primary" id="saveBtn">저장</button>
-    <div class="dlg-head"><b id="formTitle">새 일정</b><button type="button" data-close>취소</button></div>
+    <div class="dlg-head"><b id="formTitle">새 일정</b><span class="head-actions"><button type="button" data-close>취소</button><button class="primary" id="saveBtn">저장</button></span></div>
     <label>제목<textarea name="title" rows="2" required maxlength="500"></textarea></label>
     <div class="row">
       <label>날짜<input type="date" name="sd" required></label>
