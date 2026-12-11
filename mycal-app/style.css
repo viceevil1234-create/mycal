@@ -149,8 +149,8 @@ button { border-color: var(--line); }
 main { padding-top: 0; }
 .panel { margin-top: 10px; }
 
-/* 목록 칸은 모두 같은 높이. 긴 제목은 단어 단위로 두 줄까지, 넘치면 … */
-.item { height: 108px; display: flex; flex-direction: column; justify-content: center; padding-top: 0; padding-bottom: 0; }
-.item b { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+/* 목록 칸은 모두 같은 높이. 긴 제목은 단어 단위로 세 줄까지, 넘치면 … */
+.item { height: 110px; display: flex; flex-direction: column; justify-content: center; padding-top: 0; padding-bottom: 0; }
+.item b { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
 .item span { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 textarea { word-break: keep-all; overflow-wrap: anywhere; line-height: 1.5; }
