@@ -52,25 +52,35 @@ function initAuth() {
       client_id: window.CONFIG.clientId,
       scope: SCOPE,
       callback: async (res) => {
+        const quiet = quietTry;
+        quietTry = false;
         if (res.error || !google.accounts.oauth2.hasGrantedAllScopes(res, ...SCOPE.split(' '))) {
-          toast('캘린더 권한을 모두 허용해야 합니다.');
+          if (!quiet) toast('캘린더 권한을 모두 허용해야 합니다.');
           return;
         }
         token = { value: res.access_token, exp: Date.now() + res.expires_in * 1000 };
         save('token', token);
         await boot();
       },
-      error_callback: () => toast('로그인 창이 닫혔습니다. 다시 눌러 주세요.'),
+      error_callback: () => {
+        // 조용히 해 보는 중이면 알리지 않고, 화면을 터치할 때 다시 연결합니다.
+        if (quietTry) { quietTry = false; return; }
+        toast('로그인 창이 닫혔습니다. 다시 눌러 주세요.');
+      },
     });
     render();
+    if (returning()) login(true);
   };
   script.onerror = () => toast('인터넷 연결을 확인해 주세요.');
   document.head.append(script);
 }
 
-function login() {
-  if (!tokenClient) { toast('잠시 후 다시 눌러 주세요.'); return; }
-  tokenClient.requestAccessToken({ prompt: '', login_hint: localStorage.getItem('hint') || undefined });
+// 이전에 연결한 적이 있으면, 앱을 열 때 화면을 보여주지 않고 먼저 조용히 연결해 봅니다.
+let quietTry = false;
+function login(quiet = false) {
+  if (!tokenClient) { if (!quiet) toast('잠시 후 다시 눌러 주세요.'); return; }
+  quietTry = quiet;
+  tokenClient.requestAccessToken({ prompt: quiet ? 'none' : '', login_hint: localStorage.getItem('hint') || undefined });
 }
 
 function dropToken() {
@@ -355,7 +365,7 @@ function formBody() {
   const f = form.elements;
   const date = f.sd.value;
   const time = f.st.value;
-  const body = { summary: f.title.value.replace(/\s*\n\s*/g, ' ').trim(), description: f.desc.value };
+  const body = { summary: f.title.value.trim(), description: f.desc.value };
   if (editing && date === ymd(editing.start) && time === timeLabel(editing)) return body;
   if (!time) {
     const days = editing && editing.allDay ? Math.round((editing.end - editing.start) / 86400000) : 1;
@@ -398,8 +408,6 @@ form.addEventListener('submit', (ev) => {
     '구글 캘린더에 저장했습니다.');
 });
 $('#deleteBtn').onclick = () => remove(editing);
-// 제목은 길면 줄을 바꿔 보여주되, 엔터 키로 줄이 생기지는 않게 합니다.
-form.elements.title.onkeydown = (ev) => { if (ev.key === 'Enter') ev.preventDefault(); };
 
 /* ---------- 년/월 선택, 검색, 메뉴 ---------- */
 function drawMonths() {
@@ -479,7 +487,7 @@ $('#fab').onclick = () => openEditor();
 // 다른 기기나 구글 캘린더 앱에서 바꾼 내용이 보이도록, 앱으로 돌아올 때 다시 읽습니다.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.calendars.length && connected()) loadMonth();
-  else if (document.visibilityState === 'visible') render();
+  else if (document.visibilityState === 'visible') { render(); if (returning()) login(true); }
 });
 
 /* ---------- 시작 사진 (이 폰에만 저장) ---------- */
